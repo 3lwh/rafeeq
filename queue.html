@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Approval queue{% endblock %}
+{% block content %}
+<h1>Approval queue</h1>
+<p class="sub">Sorted by priority, then by SLA deadline: the most urgent work is always at the top.</p>
+<div class="tabs">
+  <a href="{{ url_for('queue') }}" class="{{ 'on' if not status }}">Open</a>
+  {% for s in ['submitted', 'in_review', 'needs_info', 'approved', 'rejected'] %}
+    <a href="{{ url_for('queue', status=s) }}" class="{{ 'on' if status == s }}">{{ STATUS_LABELS[s] }}</a>
+  {% endfor %}
+</div>
+<section class="panel">
+  {% if items %}
+  <table>
+    <thead><tr><th>#</th><th>Request</th><th>Type</th><th>Team</th><th>Requester</th><th>Priority</th><th>Status</th><th>SLA</th></tr></thead>
+    <tbody>
+    {% for r in items %}
+      <tr>
+        <td class="id">{{ r.id }}</td>
+        <td><a href="{{ url_for('request_detail', request_id=r.id) }}">{{ r.title }}</a></td>
+        <td><span class="chip cat-{{ r.category }}">{{ CATEGORIES[r.category].label }}</span></td>
+        <td>{{ r.team }}</td>
+        <td>{{ r.requester }}</td>
+        <td><span class="chip pri-{{ r.priority }}">{{ r.priority }}</span></td>
+        <td><span class="chip st-{{ r.status }}">{{ STATUS_LABELS[r.status] }}</span></td>
+        <td>
+          {% if r.decided_at %}<span class="sla-ok">{{ 'on time' if r.decided_at <= r.due_at else 'late' }}</span>
+          {% else %}<span class="{{ 'sla-late' if r.due_at < now else 'sla-ok' }}">{{ r.due_at | hours_left }}</span>{% endif %}
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="sub" style="margin:0">Nothing here. 🎉</p>
+  {% endif %}
+</section>
+{% endblock %}

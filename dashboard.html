@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}Ops dashboard{% endblock %}
+{% block content %}
+<h1>Ops dashboard</h1>
+<p class="sub">How fast the organisation turns requests into decisions, and where it's getting stuck.</p>
+
+<div class="kpis">
+  <div class="kpi"><div class="v">{{ m.open }}</div><div class="l">Open requests</div></div>
+  <div class="kpi {{ 'alert' if m.overdue }}"><div class="v">{{ m.overdue }}</div><div class="l">Past SLA, still open</div></div>
+  <div class="kpi {{ 'good' if (m.sla_pct or 0) >= 85 }}"><div class="v">{{ m.sla_pct if m.sla_pct is not none else '—' }}{{ '%' if m.sla_pct is not none }}</div><div class="l">Decided within SLA</div></div>
+  <div class="kpi"><div class="v">{{ m.median_resolution_hours if m.median_resolution_hours is not none else '—' }}{{ 'h' if m.median_resolution_hours is not none }}</div><div class="l">Median time to decision</div></div>
+  <div class="kpi"><div class="v">{{ m.approval_rate if m.approval_rate is not none else '—' }}{{ '%' if m.approval_rate is not none }}</div><div class="l">Approval rate</div></div>
+</div>
+
+<div class="grid-2">
+  <section class="panel">
+    <h2>Requests per day · last 14 days</h2>
+    {% set peak = (m.daily | map(attribute='count') | max) or 1 %}
+    <div class="bars">
+      {% for d in m.daily %}
+        <div class="b" title="{{ d.label }}: {{ d.count }}">
+          <i>{{ d.count or '' }}</i>
+          <span style="height: {{ (d.count / peak * 120) | round | int }}px"></span>
+          <em>{{ d.label.split(' ')[0] }}</em>
+        </div>
+      {% endfor %}
+    </div>
+  </section>
+  <section class="panel">
+    <h2>By type</h2>
+    {% set top = (m.by_category | map(attribute='count') | max) if m.by_category else 1 %}
+    {% for c in m.by_category | sort(attribute='count', reverse=true) %}
+      <div class="hbar"><span>{{ c.label }}</span><div class="track"><div class="fill" style="width: {{ (c.count / top * 100) | round }}%"></div></div><b>{{ c.count }}</b></div>
+    {% endfor %}
+  </section>
+</div>
+
+<div class="grid-3 mt">
+  <section class="panel">
+    <h2>SLA by team</h2>
+    <table>
+      <thead><tr><th>Team</th><th>On time</th><th>Median</th></tr></thead>
+      <tbody>
+      {% for t in m.teams %}
+        <tr><td>{{ t.team }}</td>
+          <td><span class="pct {{ 'good' if t.sla_pct >= 85 else ('mid' if t.sla_pct >= 65 else 'bad') }}">{{ t.sla_pct }}%</span></td>
+          <td>{{ t.median_hours }}h</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </section>
+  <section class="panel">
+    <h2>Overdue now</h2>
+    {% for r in m.overdue_list %}
+      <div class="notif"><span class="chip pri-{{ r.priority }}">{{ r.priority }}</span>
+        <span><a href="{{ url_for('request_detail', request_id=r.id) }}">#{{ r.id }} {{ r.title }}</a><br><small class="sla-late">{{ r.due_at | hours_left }} · {{ r.team }}</small></span></div>
+    {% else %}
+      <p class="sub" style="margin:0">Nothing overdue. 🎉</p>
+    {% endfor %}
+  </section>
+  <section class="panel">
+    <h2>Automation feed</h2>
+    {% for n in feed %}
+      <div class="notif"><span class="channel">{{ n.channel }}</span><span>{{ n.message }}</span></div>
+    {% else %}
+      <p class="sub" style="margin:0">No automations have fired yet.</p>
+    {% endfor %}
+  </section>
+</div>
+
+<section class="panel mt">
+  <h2>Active automation rules</h2>
+  {% for r in rules %}
+    <div class="rule"><span>{{ r.name }}</span><small>{{ r.trigger }} → <span class="channel">{{ r.channel }}</span></small></div>
+  {% endfor %}
+</section>
+{% endblock %}
