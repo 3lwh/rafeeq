@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}#{{ r.id }} {{ r.title }}{% endblock %}
+{% block content %}
+<div class="detail-head">
+  <div>
+    <a href="{{ url_for('queue') }}">← Approval queue</a>
+    <h1 style="margin-top:8px">#{{ r.id }} · {{ r.title }}</h1>
+    <div class="chips">
+      <span class="chip st-{{ r.status }}">{{ STATUS_LABELS[r.status] }}</span>
+      <span class="chip cat-{{ r.category }}">{{ CATEGORIES[r.category].label }}</span>
+      <span class="chip pri-{{ r.priority }}">{{ r.priority }} priority</span>
+    </div>
+  </div>
+</div>
+
+<div class="grid-2">
+  <div>
+    <section class="panel">
+      <h2>Request</h2>
+      <p class="quote">{{ r.description }}</p>
+      <dl class="kv">
+        <dt>Requester</dt><dd>{{ r.requester }}</dd>
+        <dt>Routed to</dt><dd>{{ r.team }}</dd>
+        <dt>Submitted</dt><dd>{{ r.created_at }}</dd>
+        <dt>SLA due</dt><dd>{{ r.due_at }}
+          {% if not r.decided_at %}<span class="{{ 'sla-late' if r.due_at < now else 'sla-ok' }}"> · {{ r.due_at | hours_left }}</span>{% endif %}</dd>
+        {% if r.details.start_date %}<dt>Dates</dt><dd>{{ r.details.start_date }}{% if r.details.end_date and r.details.end_date != r.details.start_date %} → {{ r.details.end_date }}{% endif %}{% if r.details.days %} ({{ r.details.days }} days){% endif %}</dd>{% endif %}
+        {% if r.details.amount %}<dt>Amount</dt><dd>SAR {{ '{:,.0f}'.format(r.details.amount) }}</dd>{% endif %}
+        <dt>Classified by</dt><dd>{{ 'Claude' if r.source == 'claude' else 'Rules engine' }}{% if r.details.confidence %} · {{ (r.details.confidence * 100) | round | int }}% confidence{% endif %}</dd>
+      </dl>
+      {% if r.details.signals %}<div class="signals">{% for s in r.details.signals %}<span>{{ s }}</span>{% endfor %}</div>{% endif %}
+    </section>
+
+    {% if next_statuses %}
+    <section class="panel mt actions">
+      <h2>Decision</h2>
+      <form method="post" action="{{ url_for('request_transition', request_id=r.id) }}">
+        <input type="text" name="comment" placeholder="Add a comment (optional)">
+        <div class="btns">
+          {% for s in next_statuses %}<button class="btn {{ s }}" name="status" value="{{ s }}">{{ STATUS_LABELS[s] }}</button>{% endfor %}
+        </div>
+      </form>
+    </section>
+    {% endif %}
+  </div>
+
+  <div>
+    <section class="panel">
+      <h2>Audit trail</h2>
+      <ul class="timeline">
+        {% for e in events %}
+          <li class="k-{{ e.kind }}"><div>{{ e.message }}</div><div class="meta">{{ e.actor }} · {{ e.at }}</div></li>
+        {% endfor %}
+      </ul>
+    </section>
+    <section class="panel mt">
+      <h2>Notifications sent</h2>
+      {% for n in notifications %}
+        <div class="notif"><span class="channel">{{ n.channel }}</span><span>{{ n.message }}</span></div>
+      {% else %}
+        <p class="sub" style="margin:0">No automation rules fired for this request.</p>
+      {% endfor %}
+    </section>
+  </div>
+</div>
+{% endblock %}

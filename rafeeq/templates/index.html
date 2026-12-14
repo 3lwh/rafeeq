@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}New request{% endblock %}
+{% block content %}
+<h1>What do you need?</h1>
+<p class="sub">Write it like a message to a colleague, in English or Arabic. Rafeeq works out the type, team, priority, dates and SLA for you.</p>
+<div class="grid-2">
+  <section class="panel intake">
+    <form method="post" action="{{ url_for('create_request') }}">
+      <textarea id="text" name="text" placeholder="e.g. I need 3 days of annual leave from 21/12 for a family event" autofocus></textarea>
+      <div class="row">
+        <label for="requester" style="color:var(--muted)">Requesting as</label>
+        <select id="requester" name="requester">{% for u in users %}<option>{{ u }}</option>{% endfor %}</select>
+        <button class="btn" type="submit" style="margin-left:auto">Submit request →</button>
+      </div>
+    </form>
+    <div class="examples">
+      <span class="label">Try an example</span>
+      <button type="button" data-example="I need 3 days of annual leave from 21/12 for a family event">🗓️ Leave</button>
+      <button type="button" data-example="My laptop crashes every time I join a Teams call, I can't work — urgent">💻 Urgent IT</button>
+      <button type="button" data-example="Please reimburse my Careem trips to the client site, total SAR 640, receipts attached">🧾 Expense</button>
+      <button type="button" data-example="We need to buy 4 Figma licenses for the design team, quote is 7,200 SAR">🛒 Purchase</button>
+      <button type="button" data-example="I need access to the GitHub org and Jira for the new mobile project">🔐 Access</button>
+      <button type="button" data-example="المكيف في غرفة الاجتماعات الكبيرة خربان وعندنا اجتماع اليوم، عاجل">🇸🇦 عربي</button>
+    </div>
+  </section>
+  <aside class="panel preview">
+    <h2><span class="live-dot"></span> Live understanding</h2>
+    <div id="preview-body"></div>
+  </aside>
+</div>
+
+{% if recent %}
+<section class="panel mt">
+  <h2>Needs attention</h2>
+  <table>
+    <thead><tr><th>#</th><th>Request</th><th>Type</th><th>Priority</th><th>Status</th></tr></thead>
+    <tbody>
+    {% for r in recent %}
+      <tr>
+        <td class="id">{{ r.id }}</td>
+        <td><a href="{{ url_for('request_detail', request_id=r.id) }}">{{ r.title }}</a></td>
+        <td><span class="chip cat-{{ r.category }}">{{ CATEGORIES[r.category].label }}</span></td>
+        <td><span class="chip pri-{{ r.priority }}">{{ r.priority }}</span></td>
+        <td><span class="chip st-{{ r.status }}">{{ STATUS_LABELS[r.status] }}</span></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endif %}
+{% endblock %}
